@@ -180,7 +180,10 @@ class TerminalIniter(IniterBase):
             if (not resp) or resp[0].lower() != 'y':
                 return
 
-        module = self.prompt_text('Module name', self.guess_module_name(),
+        guessed_module_name = self.guess_module_name()
+        package_name = self.prompt_text('Package name', guessed_module_name,
+                                        lambda s: bool(s))
+        module = self.prompt_text('Module name', guessed_module_name,
                                   self.validate_module_name)
         author = self.prompt_text('Author', self.defaults.get('author'),
                                   lambda s: True)
@@ -221,7 +224,7 @@ class TerminalIniter(IniterBase):
 
         with (self.directory / 'pyproject.toml').open('w', encoding='utf-8') as f:
             f.write(TEMPLATE.format(
-                name=json.dumps(module), authors=authors_list
+                name=json.dumps(package_name), authors=authors_list
             ))
             if readme:
                 f.write(tomli_w.dumps({'readme': readme}))
@@ -233,6 +236,9 @@ class TerminalIniter(IniterBase):
                 f.write("\n" + tomli_w.dumps({
                     'project': {'urls': {'Home': home_page}}
                 }))
+            f.write('\n' + tomli_w.dumps(
+                {'tool': {'flit': {'module': {'name': module}}}}
+            ))
 
         print()
         print("Written pyproject.toml; edit that file to add optional extra info.")

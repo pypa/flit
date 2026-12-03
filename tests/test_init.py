@@ -95,7 +95,8 @@ def test_write_license():
         assert_isfile(Path(td, 'LICENSE'))
 
 def test_init():
-    responses = ['foo', # Module name
+    responses = ['foo',  # Package name
+                 'foo',  # Module name
                  'Test Author',      # Author
                  'test@example.com',  # Author email
                  'http://example.com/', # Home page
@@ -124,7 +125,8 @@ def test_init():
         assert "Test Author" in license_text
 
 def test_init_homepage_and_license_are_optional():
-    responses = ['test_module_name',
+    responses = ['test_module_name',  # Package name
+                 'test_module_name',  # Module name
                  'Test Author',
                  'test_email@example.com',
                  '',   # Home page omitted
@@ -145,7 +147,8 @@ def test_init_homepage_and_license_are_optional():
     }
 
 def test_init_homepage_validator():
-    responses = ['test_module_name',
+    responses = ['test_module_name',  # Package name
+                 'test_module_name',  # Module name
                  'Test Author',
                  'test_email@example.com',
                  'www.uh-oh-spagghetti-o.com',  # fails validation
@@ -167,7 +170,8 @@ def test_init_homepage_validator():
     }
 
 def test_author_email_field_is_optional():
-    responses = ['test_module_name',
+    responses = ['test_module_name',  # Package name
+                 'test_module_name',  # Module name
                  'Test Author',
                  '',  # Author-email field is skipped
                  'https://www.example.org',
@@ -208,7 +212,8 @@ def test_find_readme_not_found():
 
 
 def test_init_readme_found_yes_chosen():
-    responses = ['test_module_name',
+    responses = ['test_module_name',  # Package name
+                 'test_module_name',  # Module name
                  'Test Author',
                  'test_email@example.com',
                  '',   # Home page omitted
@@ -231,7 +236,8 @@ def test_init_readme_found_yes_chosen():
 
 
 def test_init_non_ascii_author_name():
-    responses = ['foo', # Module name
+    responses = ['foo',  # Package name
+                 'foo',  # Module name
                  'Test Authôr',      # Author
                  '',  # Author email omitted
                  '', # Home page omitted
@@ -290,7 +296,8 @@ def test_validate_module_name_invalid(name):
 
 
 def test_init_dotted_module_name():
-    responses = ['my_org.my_pkg',  # Module name
+    responses = ['my_org.my_pkg',  # Package name
+                 'my_org.my_pkg',  # Module name
                  'Test Author',      # Author
                  'test@example.com',  # Author email
                  '',  # Home page omitted
@@ -307,11 +314,13 @@ def test_init_dotted_module_name():
         with generated.open('rb') as f:
             data = tomllib.load(f)
         assert data['project']['name'] == 'my_org.my_pkg'
+        assert data['tool']['flit']['module']['name'] == 'my_org.my_pkg'
 
 
 def test_init_module_name_validator():
-    responses = ['invalid-module-name',  # fails validation
-                 'my_org.my_pkg',        # passes validation
+    responses = ['my-package',          # Package name
+                 'invalid-module-name',  # fails module-name validation
+                 'my_org.my_pkg',        # passes module-name validation
                  'Test Author',
                  'test@example.com',
                  '',
@@ -324,4 +333,25 @@ def test_init_module_name_validator():
         ti.initialise()
         with Path(td, 'pyproject.toml').open('rb') as f:
             data = tomllib.load(f)
-    assert data['project']['name'] == 'my_org.my_pkg'
+    assert data['project']['name'] == 'my-package'
+    assert data['tool']['flit']['module']['name'] == 'my_org.my_pkg'
+
+
+def test_init_separates_package_and_module_names():
+    responses = ['my-distribution',  # Package name
+                 'my_package',  # Module name
+                 'Test Author',
+                 '',  # Author email omitted
+                 '',  # Home page omitted
+                 '4',  # Skip license
+                ]
+    with TemporaryDirectory() as td, \
+            patch_data_dir(), \
+            faking_input(responses):
+        init.TerminalIniter(td).initialise()
+
+        with Path(td, 'pyproject.toml').open('rb') as f:
+            data = tomllib.load(f)
+
+    assert data['project']['name'] == 'my-distribution'
+    assert data['tool']['flit']['module']['name'] == 'my_package'
