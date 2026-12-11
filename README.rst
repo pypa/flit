@@ -42,7 +42,7 @@ or as a directory — and you want to distribute it.
    .. code-block:: ini
 
        [build-system]
-       requires = ["flit_core >=3.2,<4"]
+       requires = ["flit_core >=3.11,<5"]
        build-backend = "flit_core.buildapi"
 
        [project]
